@@ -22,7 +22,7 @@ def main():
     pdf=PdfReader(OUT/(TITLE+".pdf"))
     expected=json.loads((OUT/"report_checks.json").read_text())
     assert len(word.inline_shapes)==expected["figures"]
-    assert len([p for p in word.paragraphs if re.match(r"^第[一二三四五六七八]章",p.text)])==8
+    assert len([p for p in word.paragraphs if re.fullmatch(r"第[一二三四五六七八]章 [^\t]+",p.text.strip())])==8
     assert len(Presentation(OUT/"A07_十分钟答辩.pptx").slides)==10
     assert len(pdf.pages)>8 and all(page.extract_text().strip() for page in pdf.pages)
     assert "TODO" not in md and "{{" not in md

@@ -86,6 +86,8 @@ def make_docx(source):
                 cells=grid.add_row().cells
                 for c,v in zip(cells,row,strict=True):
                     c.text=v
+                    if i < len(value)-1 and len(value)<=13:
+                        c.paragraphs[0].paragraph_format.keep_with_next=True
                     for r in c.paragraphs[0].runs:
                         r.font.size=Pt(9)
                         r.bold=i==0

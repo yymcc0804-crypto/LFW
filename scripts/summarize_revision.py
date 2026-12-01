@@ -131,10 +131,12 @@ def aggregate():
     for i,(g,sub) in enumerate(b.groupby("group",sort=False)):
         ax.scatter([i]*len(sub),100*sub["eer"]);ax.plot(i,100*sub["eer"].mean(),"k_")
     ax.set(xticks=list(range(b.group.nunique())),xticklabels=b.group.unique(),ylabel="EER（%）");ax.tick_params(axis="x",rotation=20);save(fig,"消融与种子",b)
-    fig,ax=plt.subplots(figsize=(5,3.5))
-    for g,sub in ef.groupby("group"):
-        ax.scatter(sub.parameters.mean()/1e6,sub.inference_ms.mean(),s=20);ax.annotate(g,(sub.parameters.mean()/1e6,sub.inference_ms.mean()),fontsize=7)
-    ax.set(xlabel="参数量（百万）",ylabel="单图前向（ms）");save(fig,"效率",ef)
+    fig,axes=plt.subplots(1,2,figsize=(8,4.1),layout="constrained",sharey=True)
+    means=ef.groupby("group")[["parameters","inference_ms"]].mean()
+    axes[0].barh(means.index,means.parameters/1e6,color="#4378a1")
+    axes[1].barh(means.index,means.inference_ms,color="#487d72")
+    axes[0].set_xlabel("参数量（百万）");axes[1].set_xlabel("单图前向（ms）")
+    save(fig,"效率",ef)
     fig,ax=plt.subplots(figsize=(4.8,3.7))
     names=["clean","surgical","n95","cloth"];cm=at[at.group=="E"].groupby("category")[names].sum().loc[names]
     im=ax.imshow(cm.div(cm.sum(axis=1),axis=0),vmin=0,vmax=1,cmap="Blues")
