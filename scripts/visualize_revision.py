@@ -118,4 +118,30 @@ def main():
     for a,b in edges:ax.annotate("",xy=nodes[b],xytext=nodes[a],arrowprops=dict(arrowstyle="->",shrinkA=37,shrinkB=40))
     fig.savefig(out/"联合结构.png",dpi=220,bbox_inches="tight");plt.close(fig)
     (out/"联合结构.json").write_text(json.dumps(dict(nodes=nodes,edges=edges),ensure_ascii=False),encoding="utf-8")
+    fig,axes=plt.subplots(1,4,figsize=(9.7,2.8),layout="constrained")
+    ds.level=3
+    x=ds[pos][0].unsqueeze(0).cuda().float()/255
+    axes[0].imshow(x[0].permute(1,2,0).cpu());axes[0].set_title("同一探测输入")
+    captured=[];metadata=[]
+    for name in ("SE","C","CBAM"):
+        path=ROOT/cfg["runs"]/f"formal/{name}_42/checkpoint.pt"
+        state=torch.load(path,weights_only=True,map_location="cpu")
+        assert len(state["history"])==cfg["epochs"]
+        attention=Joint(cfg["groups"][name],512).cuda().eval()
+        attention.load_state_dict(state["network"])
+        layer="encoder.backbone.layer4.1.bn2.1"
+        handle=attention.get_submodule(layer).register_forward_hook(lambda m,i,o:captured.append(o[0].abs().mean(0).cpu().numpy()))
+        attention(x);handle.remove()
+        metadata.append(dict(group=name,layer=layer,checkpoint=str(path),key=key,ratio=.5))
+        np.savetxt(out/f"attention_{name}.csv",captured[-1],delimiter=",")
+    max_value=max(a.max() for a in captured)
+    for ax,response,label in zip(axes[1:],captured,("SE","ECA","CBAM"),strict=True):
+        im=ax.imshow(response,cmap="magma",vmin=0,vmax=max_value,interpolation="nearest")
+        peak_y,peak_x=np.unravel_index(response.argmax(),response.shape)
+        ax.plot(peak_x,peak_y,"+",color="cyan");ax.set_title(label)
+        ax.set_xlabel(f"峰值 {response.max():.3f}")
+    for ax in axes:ax.set(xticks=[],yticks=[])
+    fig.colorbar(im,ax=axes[1:].tolist(),shrink=.72,label="通道平均绝对响应")
+    fig.savefig(out/"整改注意力响应.png",dpi=220,bbox_inches="tight");plt.close(fig)
+    (out/"整改注意力响应.json").write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding="utf-8")
 if __name__=="__main__":main()
