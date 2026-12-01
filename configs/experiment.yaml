@@ -1,0 +1,26 @@
+manifest: outputs/paired/dataset_manifest.csv
+cache: outputs/rectified/cache
+runs: outputs/rectified/runs
+seeds: [42, 2024, 777]
+ratios: [0, 0.20, 0.35, 0.50, 0.65, 0.80]
+epochs: 20
+batch: 32
+learning_rate: 0.03
+momentum: 0.9
+weight_decay: 0.0005
+embedding: 512
+arcface: {margin: 0.5, scale: 64}
+weights: {rec: 1.0, cons: 0.1, attr: 1.0}
+groups:
+  A: {attention: none, clean_only: true}
+  B: {attention: none}
+  C: {attention: eca}
+  D: {attention: eca, restore: true, cons: true}
+  E: {attention: eca, restore: true, cons: true, attr: true}
+  SE: {attention: se}
+  CBAM: {attention: cbam}
+  no_attention: {attention: none, restore: true, cons: true, attr: true}
+  no_restore: {attention: eca, cons: true, attr: true}
+  no_cons: {attention: eca, restore: true, attr: true}
+  no_ssim: {attention: eca, restore: true, cons: true, attr: true, omit_ssim: true}
+# Removing the attribute head yields exactly D under this protocol.
