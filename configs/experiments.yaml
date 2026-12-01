@@ -1,0 +1,24 @@
+seeds: [42, 2024, 777]
+occlusion_ratios: [0.0, 0.20, 0.35, 0.50, 0.65, 0.80]
+target_far: 0.001
+effective_batch_size: 32
+embedding_dim: 512
+arcface:
+  margin: 0.5
+  scale: 64.0
+consistency:
+  margin: 1.0
+  lambdas: [0.1, 0.5, 1.0]
+groups:
+  A: {backbone: resnet18, attention: none, training: clean}
+  B: {backbone: resnet18, attention: none, training: synthetic}
+  C: {backbone: resnet18, attention: eca, training: synthetic}
+  D: {backbone: resnet18, attention: cbam, training: synthetic}
+  E: {backbone: resnet18, attention: validation_selected, training: paired}
+  SE: {backbone: resnet18, attention: se, training: synthetic}
+
+training:
+  epochs: 20
+  learning_rate: 0.03
+  momentum: 0.9
+  weight_decay: 0.0005
