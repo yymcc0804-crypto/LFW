@@ -53,7 +53,7 @@ def draw():
     axes[1].legend(loc="upper center",bbox_to_anchor=(-.04,-.20),ncol=5,frameon=False)
     save(fig,"3-3")
     np.savetxt(OUT/"3-3.csv",np.column_stack((np.arange(1,69),pts,q)),delimiter=",",header="point,x_raw,y_raw,x_aligned,y_aligned",comments="")
-    fig,axes=plt.subplots(2,3,figsize=(7.8,4.8),layout="constrained")
+    fig,axes=plt.subplots(3,3,figsize=(8,6.6),layout="constrained")
     texture=[]
     for col,(code,label) in enumerate([("surgical","外科"),("n95","N95"),("cloth","布口罩")]):
         masked,actual,_=synthesize(aligned,q,.5,code)
@@ -62,8 +62,15 @@ def draw():
         axes[1,col].imshow(t[40:88,40:88],interpolation="nearest")
         axes[0,col].set_title(f"{label} · {actual:.1%}")
         axes[1,col].set_title("模板中心 48 × 48 像素",fontsize=10)
+        red=t[40:88,40:88,0].astype(float)
+        deviation=red-red.mean()
+        heat=axes[2,col].imshow(deviation,cmap="RdBu_r",vmin=-10,vmax=10,interpolation="nearest")
+        axes[2,col].set_title(f"红通道极差 {int(np.ptp(red))} 灰度级",fontsize=10)
+        np.savetxt(OUT/f"3-4_{code}.csv",red,delimiter=",",fmt="%.0f")
         texture.append(dict(type=code,actual=actual,min_red=int(t[:,:,0].min()),max_red=int(t[:,:,0].max())))
     for ax in axes.flat: ax.axis("off")
+    fig.colorbar(heat,ax=axes[2].tolist(),orientation="horizontal",shrink=.68,pad=.05,
+                 label="相对各局部均值的偏差（灰度级）")
     save(fig,"3-4")
     fig,axes=plt.subplots(2,3,figsize=(7.4,4.6),layout="constrained")
     levels=sorted([r for r in rows if r["pair_id"]==row["pair_id"]],key=lambda r:float(r["occlusion_ratio_target"]))

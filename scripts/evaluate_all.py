@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from src.datasets import Views,settings,prepare,checksum
 from src.models import Joint
-from src.metrics import evaluate,calibration_threshold,occlusion_knee
+from src.metrics import evaluate,calibration_threshold,occlusion_knee,roc
 from src.reconstruction import ssim
 
 def dump_csv(path,rows):
@@ -109,7 +109,11 @@ def run(cfg,index,checkpoint,smoke):
                 else:
                     threshold=thresholds[mode];acc=score>=threshold
                     prec,rec,f1,_=precision_recall_fscore_support(labels,acc,average="binary",zero_division=0)
-                    metrics.append(dict(group=group,seed=snap["seed"],mode=mode,ratio=cfg["ratios"][j],threshold=threshold,precision=prec,recall=rec,f1=f1,**evaluate(score,labels,threshold,.001)))
+                    measured=evaluate(score,labels,threshold,.001)
+                    f,t,_=roc(score,labels)
+                    # Keep vertical ROC segments, including the lower end at the next FAR.
+                    measured["tar_at_far_roc_interpolated"]=float(np.interp(.001,f,t))
+                    metrics.append(dict(group=group,seed=snap["seed"],mode=mode,ratio=cfg["ratios"][j],threshold=threshold,precision=prec,recall=rec,f1=f1,**measured))
                 np.savez_compressed(out/f"{split}_{mode}_{j}.npz",keys=keys,score=score,label=labels)
     dump_csv(out/"verification.csv",metrics)
     if quality:dump_csv(out/"restoration.csv",quality)

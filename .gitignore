@@ -9,10 +9,14 @@
 !/tests/*.py
 !/configs/
 !/configs/*.yaml
+!/configs/report_background.md
+!/configs/demo.md
+!/configs/recent_references.json
 !/scripts/
 !/scripts/*.py
 !/scripts/*.ps1
 !/audit/
 !/audit/PROJECT_AUDIT.md
+!/audit/legacy_recalculation.json
 !/data/
 !/data/README.md

@@ -7,3 +7,8 @@ python-docx
 torch
 torchvision
 dlib
+pandas
+scikit-learn
+pypdf
+reportlab
+python-pptx

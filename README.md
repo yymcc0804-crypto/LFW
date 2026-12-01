@@ -1,5 +1,30 @@
 # 口罩遮挡条件下的人脸识别与恢复联合方法研究
 
+## 整改实验
+
+根目录的原始代码快照标签为 `pre-rectification`。审计报告在 `audit/PROJECT_AUDIT.md`。旧开题 A–E 的定义保存在 `configs/experiments.yaml`。新增像素恢复与四分类实验使用 `configs/experiment.yaml`，输出根目录为 `outputs/rectified`。每个配置从头训练三个种子，固定20轮、32张有效批量。每轮覆盖全部训练底图，按种子和轮次循环六档，最后一批按当轮打乱序列的前缀补齐。去属性消融等价于整改D。
+
+从本目录依次运行以下入口，使用已有本地数据时可跳过原始图像合成。首次构造缓存约需2.8 GB，数据和权重见 `data/README.md`。为重新执行原图流程保留原始数据来源及开题PDF，命名为 `A07课题开题报告(1).pdf`。实验环境使用项目虚拟环境。报告脚本需要 python-docx、pypdf、reportlab、pandas；答辩文件需要 python-pptx。
+
+```powershell
+.\.venv\Scripts\python.exe scripts/audit_revision.py
+.\.venv\Scripts\python.exe scripts/prepare_data.py
+.\.venv\Scripts\python.exe scripts/train_all.py --smoke
+.\.venv\Scripts\python.exe scripts/evaluate_all.py --smoke
+.\.venv\Scripts\python.exe scripts/run_rectification.py
+.\.venv\Scripts\python.exe scripts/summarize_revision.py
+.\.venv\Scripts\python.exe scripts/visualize_revision.py
+.\.venv\Scripts\python.exe scripts/external_revision.py
+.\.venv\Scripts\python.exe scripts/verify_bibliography.py
+.\.venv\Scripts\python.exe scripts/review_figures.py
+python scripts/generate_report.py
+python scripts/generate_defense.py
+```
+
+全量入口依次完成核心组、注意力比较和五种单因素消融。训练结束后才运行全量聚合、制图和论文生成。每轮以临时文件替换 checkpoint，进程中断可重跑相同命令。测试阈值从各模式50%验证档固定，原始和恢复探测分别校准。评分文件的键排序对应上三角索引。恢复损失的支持掩模来自训练PNG的色值差；正式推理只使用RGB。PSNR按全档像素MSE计算，SSIM使用7×7有效窗；像素恢复、身份偏移和低误报率验证分别报告。
+
+历史结果审计需要旧的 outputs/runs 档案。桌面稿批注修订入口为 `scripts/review_document.py <审阅稿路径>`，会读取 `scripts/review_figures.py` 重绘的4幅插图。论文引用保留开题PDF前16条，新增条目从核验过的DOI记录生成。公开许可和隐私范围以各原始数据来源为准，Git默认仅跟踪代码和脱敏说明。
+
 ## 已验证的入口
 
 在 E:/LFW 运行以下命令。

@@ -1,0 +1,74 @@
+[
+  {
+    "authors": "Li, Zhen; Cao, Mingdeng; Wang, Xintao; Qi, Zhongang; Cheng, Ming-Ming; Shan, Ying",
+    "title": "PhotoMaker: Customizing Realistic Human Photos via Stacked ID Embedding",
+    "year": 2024,
+    "venue": "CVPR 2024",
+    "url": "https://openaccess.thecvf.com/content/CVPR2024/html/Li_PhotoMaker_Customizing_Realistic_Human_Photos_via_Stacked_ID_Embedding_CVPR_2024_paper.html",
+    "metadata_source": "https://arxiv.org/abs/2312.04461",
+    "discussion": "PhotoMaker 将来自参考图的人物信息堆叠为身份嵌入，再用生成模型控制外观[{n}]。对本文而言，多图身份条件提示模板拟真和身份表征的稳定性需要分别审查。"
+  },
+  {
+    "authors": "Wang, Qixun; Bai, Xu; Wang, Haofan; Qin, Zekui; Chen, Anthony; Li, Huaxia; Tang, Xu; Hu, Yao",
+    "title": "InstantID: Zero-shot Identity-Preserving Generation in Seconds",
+    "year": 2024,
+    "venue": "arXiv 预印本",
+    "url": "https://arxiv.org/abs/2401.07519",
+    "metadata_source": "https://arxiv.org/abs/2401.07519",
+    "discussion": "InstantID 用单张图提供身份条件，并引入控制信号约束生成[{n}]。该路线有利于减少参考图需求，但合成图仍需独立验证身份标签能否迁移到目标识别任务。"
+  },
+  {
+    "authors": "Papantoniou, Foivos Paraperas; Lattas, Alexandros; Moschoglou, Stylianos; Deng, Jiankang; Kainz, Bernhard; Zafeiriou, Stefanos",
+    "title": "Arc2Face: A Foundation Model for ID-Consistent Human Faces",
+    "year": 2024,
+    "venue": "ECCV 2024（arXiv 公开稿）",
+    "url": "https://arxiv.org/abs/2403.11641",
+    "metadata_source": "https://arxiv.org/abs/2403.11641",
+    "discussion": "Arc2Face 将 ArcFace 嵌入直接用作扩散模型的身份条件[{n}]。它说明验证嵌入可以连接生成与判别，但由嵌入生成的具体遮挡下纹理并不构成真实观测。"
+  },
+  {
+    "authors": "Huang, Jiehui; Dong, Xiao; Song, Wenhui; Chong, Zheng; Tang, Zhenchao; Zhou, Jun; Cheng, Yuhao; Chen, Long; Li, Hanhui; Yan, Yiqiang; Liao, Shengcai; Liang, Xiaodan",
+    "title": "ConsistentID: Portrait Generation with Multimodal Fine-Grained Identity Preserving",
+    "year": 2024,
+    "venue": "arXiv 预印本",
+    "url": "https://arxiv.org/abs/2404.16771",
+    "metadata_source": "https://arxiv.org/abs/2404.16771",
+    "discussion": "ConsistentID 强调细粒度面部区域和多模态身份保持[{n}]。对高遮挡输入而言，关键是先区分哪些局部形状真实可见，再衡量跨域嵌入的有效性。"
+  },
+  {
+    "authors": "Guo, Zinan; Wu, Yanze; Chen, Zhuowei; Chen, Lang; Zhang, Peng; He, Qian",
+    "title": "PuLID: Pure and Lightning ID Customization via Contrastive Alignment",
+    "year": 2024,
+    "venue": "NeurIPS 2024（arXiv 公开稿）",
+    "url": "https://arxiv.org/abs/2404.16022",
+    "metadata_source": "https://arxiv.org/abs/2404.16022",
+    "discussion": "PuLID 在身份定制中加入对比对齐与身份损失[{n}]。本文同样使用表示空间约束，但目标是跨遮挡验证，训练样本配对与负样本尾部均需重新校验。"
+  },
+  {
+    "authors": "Han, Yue; Zhu, Junwei; He, Keke; Chen, Xu; Ge, Yanhao; Li, Wei; Li, Xiangtai; Zhang, Jiangning; Wang, Chengjie; Liu, Yong",
+    "title": "Face Adapter for Pre-Trained Diffusion Models with Fine-Grained ID and Attribute Control",
+    "year": 2024,
+    "venue": "ECCV 2024（arXiv 公开稿）",
+    "url": "https://arxiv.org/abs/2405.12970",
+    "metadata_source": "https://arxiv.org/abs/2405.12970",
+    "discussion": "Face Adapter 分别控制细粒度身份和属性[{n}]。这种分工提示本文尽量把身份标记与可控遮挡比例分开记录，以便解释测试条件的变化。"
+  },
+  {
+    "authors": "Yu, Fanghua; Gu, Jinjin; Li, Zheyuan; Hu, Jinfan; Kong, Xiangtao; Wang, Xintao; He, Jingwen; Qiao, Yu; Dong, Chao",
+    "title": "Scaling Up to Excellence: Practicing Model Scaling for Photo-Realistic Image Restoration In the Wild",
+    "year": 2024,
+    "venue": "CVPR 2024",
+    "url": "https://openaccess.thecvf.com/content/CVPR2024/html/Yu_Scaling_Up_to_Excellence_Practicing_Model_Scaling_for_Photo-Realistic_Image_CVPR_2024_paper.html",
+    "metadata_source": "https://arxiv.org/abs/2401.13627",
+    "discussion": "SUPIR 使用生成先验处理复杂图像退化[{n}]。视觉复原质量、像素保真度和低 FAR 验证性能是不同指标，因此报告未把生成前后观感替代身份验证。"
+  },
+  {
+    "authors": "Li Lin; Santosh Santosh; Mingyang Wu; Xin Wang; Shu Hu",
+    "title": "AI-Face: A Million-Scale Demographically Annotated AI-Generated Face Dataset and Fairness Benchmark",
+    "year": 2025,
+    "venue": "CVPR 2025",
+    "url": "https://openaccess.thecvf.com/content/CVPR2025/html/Lin_AI-Face_A_Million-Scale_Demographically_Annotated_AI-Generated_Face_Dataset_and_Fairness_CVPR_2025_paper.html",
+    "metadata_source": "https://openaccess.thecvf.com/CVPR2025?day=all",
+    "discussion": "AI-Face 构建具有群体属性标注的大规模合成人脸基准，研究生成图像分布与公平性[{n}]。合成图像来源和分布可产生系统偏差，也使本地 LFW 协议的结论需要限定适用范围。"
+  }
+]
