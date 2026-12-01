@@ -23,6 +23,17 @@ def calibration_threshold(scores, labels, target_far):
     return float(thresholds[np.flatnonzero(far <= target_far)[-1]])
 
 
+def cosine_rows(first, second):
+    """Float64 cosine for aligned rows of near-collinear identity embeddings."""
+    first, second = np.asarray(first, dtype=np.float64), np.asarray(second, dtype=np.float64)
+    if first.shape != second.shape or first.ndim != 2:
+        raise ValueError("Cosine requires corresponding embedding rows")
+    norms = np.linalg.norm(first, axis=1) * np.linalg.norm(second, axis=1)
+    if np.any(norms == 0):
+        raise ValueError("Zero embedding cannot define a cosine")
+    return np.clip(np.einsum("ij,ij->i", first, second) / norms, -1, 1)
+
+
 def evaluate(scores, labels, threshold, target_far):
     scores, labels = np.asarray(scores), np.asarray(labels)
     far, tar, _ = roc(scores, labels)

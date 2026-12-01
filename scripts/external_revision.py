@@ -40,7 +40,9 @@ def main():
                 for name,val in (("reference",z),("raw",z),("restored",rz)):side[name].extend(val)
             loc={s:i for i,s in enumerate(ids)}
             for mode,th in meta["thresholds"].items():
-                score=np.array([side["reference"][loc[a]]@side[mode][loc[b]] for a,b,c in pairs])
+                ref=np.asarray(side["reference"],dtype=np.float64);probe=np.asarray(side[mode],dtype=np.float64)
+                ref/=np.linalg.norm(ref,axis=1,keepdims=True);probe/=np.linalg.norm(probe,axis=1,keepdims=True)
+                score=np.clip([ref[loc[a]]@probe[loc[b]] for a,b,c in pairs],-1,1)
                 lab=np.array([c for a,b,c in pairs])
                 rows.append(dict(group=group,seed=seed,mode=mode,threshold=th,**evaluate(score,lab,th,.001)))
                 for (a,b,c),s in zip(pairs,score):features.append(dict(group=group,seed=seed,mode=mode,left=a,right=b,label=c,score=s))

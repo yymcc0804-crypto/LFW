@@ -15,18 +15,22 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from src.datasets import Views,settings,prepare,checksum
 from src.models import Joint
-from src.metrics import evaluate,calibration_threshold,occlusion_knee,roc
+from src.metrics import evaluate,calibration_threshold,occlusion_knee,roc,cosine_rows
 from src.reconstruction import ssim
 
 def dump_csv(path,rows):
     with path.open("w",encoding="utf-8-sig",newline="") as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
 def pairs(ref,probe,left,right):
-    out=np.empty(len(left),np.float32)
+    # Near-collinear embeddings can have thousands of float32 ties at a low FAR.
+    ref=ref.astype(np.float64);probe=probe.astype(np.float64)
+    ref/=np.linalg.norm(ref,axis=1,keepdims=True)
+    probe/=np.linalg.norm(probe,axis=1,keepdims=True)
+    out=np.empty(len(left),np.float64)
     for start in range(0,len(out),4096):
         block=slice(start,start+4096)
         out[block]=np.einsum("ij,ij->i",ref[left[block]],probe[right[block]])
-    return out
+    return np.clip(out,-1,1)
 def efficiency(model):
     x=torch.ones((1,3,112,112),device="cuda")
     macs=[]
@@ -53,7 +57,10 @@ def run(cfg,index,checkpoint,smoke):
     out.mkdir(exist_ok=True)
     fingerprint=checksum(checkpoint)
     marker=out/"summary.json"
-    if marker.exists() and json.loads(marker.read_text())["checkpoint_sha256"]==fingerprint:return
+    evaluation_code=checksum(Path(__file__))
+    if marker.exists():
+        saved=json.loads(marker.read_text())
+        if saved["checkpoint_sha256"]==fingerprint and saved.get("evaluation_code")==evaluation_code:return
     model=Joint(cfg["groups"][group],cfg["embedding"])
     model.load_state_dict(state["network"]);model.cuda().eval()
     hardware=efficiency(model)
@@ -87,7 +94,9 @@ def run(cfg,index,checkpoint,smoke):
                 if split=="test" and model.restorer is not None:
                     for label,t,f in (("input",x,raw),("output",pred,z)):
                         mse=(t-y).square().mean((1,2,3))
-                        vals=torch.stack([mse,ssim(t,y),(ref*f).sum(1),(raw*f).sum(1)],1).cpu().numpy()
+                        vals=np.column_stack([mse.cpu().numpy(),ssim(t,y).cpu().numpy(),
+                                              cosine_rows(ref.cpu().numpy(),f.cpu().numpy()),
+                                              cosine_rows(raw.cpu().numpy(),f.cpu().numpy())])
                         start=len(embeddings["ref"][:-1])*32
                         for k,(err,sim,cos,rawcos) in enumerate(vals):
                             details.append(dict(key=keys[start+k],view=label,mse=float(err),ssim=float(sim),cos_clean=float(cos),cos_raw=float(rawcos)))
@@ -124,7 +133,7 @@ def run(cfg,index,checkpoint,smoke):
         precision,recall,f1,support=precision_recall_fscore_support(target,pred,labels=range(4),zero_division=0)
         attr_summary=dict(classes=["clean","surgical","n95","cloth"],confusion=cm.tolist(),precision=precision.tolist(),recall=recall.tolist(),class_accuracy=recall.tolist(),macro_f1=f1.mean(),support=support.tolist())
     knee={m:occlusion_knee(cfg["ratios"],[r["accuracy"] for r in metrics if r["mode"]==m]) for m in modes}
-    marker.write_text(json.dumps(dict(checkpoint_sha256=fingerprint,thresholds=thresholds,efficiency=hardware,attributes=attr_summary,knee=knee),indent=2),encoding="utf-8")
+    marker.write_text(json.dumps(dict(checkpoint_sha256=fingerprint,evaluation_code=evaluation_code,score_dtype="float64",thresholds=thresholds,efficiency=hardware,attributes=attr_summary,knee=knee),indent=2),encoding="utf-8")
     print("Verified",out,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--smoke",action="store_true");p.add_argument("--groups",nargs="+");p.add_argument("--seeds",type=int,nargs="+");a=p.parse_args()
