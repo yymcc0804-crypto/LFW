@@ -76,6 +76,27 @@ def main():
         records.append(dict(key=key,ratio=cfg["ratios"][j],cos_before=q.loc[key,"input"],cos_after=q.loc[key,"output"],difference=delta[key],selection="minimum per-level cosine change; E seed 42"))
     fig.savefig(out/"恢复与身份偏移.png",dpi=220,bbox_inches="tight");plt.close(fig)
     pd.DataFrame(records).to_csv(out/"恢复与身份偏移.csv",index=False)
+    # Choose a test original once, without reference to prediction quality.
+    pos=int(np.random.default_rng(42).integers(len(ds)))
+    key=ds.rows[pos][1]["key"]
+    archive,member=paths[key].split("!/")
+    with ZipFile(archive) as z:
+        original=Image.open(io.BytesIO(z.read(member))).convert("RGB")
+    fig,axes=plt.subplots(4,6,figsize=(10.5,6.9),layout="constrained")
+    sample_values=[]
+    for j,ratio in enumerate(cfg["ratios"]):
+        ds.level=j
+        x,y,_,_=ds[pos]
+        inp=x[None].cuda().float()/255
+        target=y[None].cuda().float()/255
+        restored=model(inp)[0]
+        for i,item in enumerate([original,x.permute(1,2,0),restored[0].permute(1,2,0).cpu(),y.permute(1,2,0)]):
+            axes[i,j].imshow(item);axes[i,j].set(xticks=[],yticks=[])
+        axes[0,j].set_title(f"{ratio:.0%}")
+        sample_values.append(dict(key=key,ratio=ratio,ssim_in=ssim(inp,target).item(),ssim_out=ssim(restored,target).item()))
+    for ax,title in zip(axes[:,0],["原始裁剪","遮挡输入","恢复推断","对齐目标"],strict=True):ax.set_ylabel(title)
+    fig.savefig(out/"六档恢复示例.png",dpi=220,bbox_inches="tight");plt.close(fig)
+    pd.DataFrame(sample_values).to_csv(out/"六档恢复示例.csv",index=False)
     gradient_diagnostic(model,ck,Views(cfg,idx,"train"),out)
     # Fixed same- and different-identity score histograms.
     fig,ax=plt.subplots(figsize=(6.3,3.6));hist=[]

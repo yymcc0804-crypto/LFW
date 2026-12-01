@@ -118,6 +118,7 @@ def main():
     par("表5-5　按档位先合并像素均方误差算PSNR，再对种子取均值")
     par(mdtable(["遮挡","PSNR/dB","SSIM","恢复与干净余弦","恢复与遮挡余弦"],[[f"{r:.0%}",*[f"{x[f]:.4f}" for f in ("psnr_db","ssim","cos_clean","cos_raw")]] for r,x in qual.iterrows()]))
     fig(AN/"figures/恢复质量.png","图5-5 按面积比较原始遮挡输入与恢复输出")
+    fig(AN/"figures/六档恢复示例.png","图5-5a 固定随机样本在六档遮挡下的恢复预测及配对目标")
     aa=at[at.group=="E"].groupby("category").mean(numeric_only=True)
     par(f"表5-5与图5-5中，各样本的输出尺寸与对齐目标相同，SSIM与余弦均先按图像再按种子平均。无遮挡输入自身作为参考时均方误差为零，其PSNR为正无穷，曲线仅绘有限值。四类属性的宏平均F1为{aa.macro_f1.mean():.4f}。图5-6将三个种子的混淆计数相加，颜色按真实类内比例标度。相同图像在图中有三次模型预测，不能据此把样本量当作三个独立受试人群。")
     par(mdtable(["真实类","精确率","召回率／类内准确率"],[[k,f"{r.precision:.4f}",f"{r.recall:.4f}"] for k,r in aa.iterrows()]))
