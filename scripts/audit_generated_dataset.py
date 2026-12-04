@@ -80,13 +80,18 @@ def main():
     ax.set(title="实际遮挡面积绝对误差", xlabel="绝对误差（百分点）", ylabel="图像数")
     fig.savefig(folder/"coverage_error.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
+    if folder.resolve() != (ROOT / "outputs/paired").resolve():
+        print(json.dumps(summary, indent=2))
+        return
     figures = ROOT / "outputs/figures"
     figures.mkdir(parents=True, exist_ok=True)
     shutil.copy2(folder / "coverage_error.png", figures / "coverage_error.png")
     examples = sorted((ROOT / "outputs/landmark_test").glob("sample_*.png"))
     index = figures / "figure_index.csv"
-    with index.open(encoding="utf-8-sig", newline="") as file:
-        existing = [row for row in csv.reader(file) if not row[0].startswith("P")]
+    existing = [["id","title","figure","source","script","stage"]]
+    if index.exists():
+        with index.open(encoding="utf-8-sig", newline="") as file:
+            existing = [row for row in csv.reader(file) if not row[0].startswith("P")]
     with index.open("w", encoding="utf-8-sig", newline="") as file:
         writer = csv.writer(file)
         writer.writerows(existing)
