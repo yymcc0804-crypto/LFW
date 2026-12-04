@@ -38,6 +38,7 @@ def download(start):
 
 
 def main():
+    DIRECTORY.mkdir(parents=True, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=12) as executor:
         parts = list(executor.map(download, range(0, TOTAL, CHUNK)))
     destination = DIRECTORY / "shape_predictor_68_face_landmarks.dat.bz2"

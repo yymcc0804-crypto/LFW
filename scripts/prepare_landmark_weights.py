@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--source", required=True)
     args = parser.parse_args()
     destination = ROOT / "models/landmarks/shape_predictor_68_face_landmarks.dat"
+    destination.parent.mkdir(parents=True, exist_ok=True)
     archive = args.archive.read_bytes()
     decoder = bz2.BZ2Decompressor()
     raw = decoder.decompress(archive)

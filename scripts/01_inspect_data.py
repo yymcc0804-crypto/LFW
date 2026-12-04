@@ -51,6 +51,8 @@ def main():
     for source, path in SOURCES.items():
         dimensions, observed = Counter(), Counter()
         source_rows = []
+        if source != "LFW" and not path.exists():
+            continue
         for name, payload in images(path):
             item = PurePosixPath(name)
             identity = item.parent.name if source == "LFW" else ""
@@ -119,7 +121,8 @@ def main():
     mlfw = {s:{r["file_name"]:r for r in rows if r["source_dataset"]==s}
             for s in ("MLFW-origin","MLFW-aligned")}
     protocol = Counter()
-    for line in (ROOT/"MLFW/pairs.txt").read_text(encoding="utf-8-sig").splitlines():
+    pairs_path = ROOT / "MLFW/pairs.txt"
+    for line in (pairs_path.read_text(encoding="utf-8-sig").splitlines() if pairs_path.exists() else []):
         first, second, label = line.split()
         protocol[f"label_{label}"] += 1
         for source, mapping in mlfw.items():
