@@ -1,4 +1,5 @@
 """Check release records against local checkpoints, test scores and per-image quality."""
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -15,8 +16,11 @@ from src.train import course_config
 
 def main():
     cfg = course_config()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, choices=cfg["seeds"])
+    args = parser.parse_args()
     hashes = set()
-    for seed in cfg["seeds"]:
+    for seed in ([args.seed] if args.seed else cfg["seeds"]):
         dest = ROOT / f"experiments/seed_{seed}"
         record = json.loads((dest / "final_metrics.json").read_text())
         run = ROOT / cfg["runs"] / "formal" / f"E_{seed}"
