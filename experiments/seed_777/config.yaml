@@ -1,0 +1,80 @@
+group: E
+seed: 777
+smoke: false
+cfg:
+  manifest: outputs/paired/dataset_manifest.csv
+  cache: outputs/rectified/cache
+  runs: outputs/course/runs
+  seeds:
+  - 42
+  - 2024
+  - 777
+  ratios:
+  - 0
+  - 0.2
+  - 0.35
+  - 0.5
+  - 0.65
+  - 0.8
+  epochs: 20
+  batch: 32
+  learning_rate: 0.03
+  momentum: 0.9
+  weight_decay: 0.0005
+  embedding: 512
+  arcface:
+    margin: 0.5
+    scale: 64
+  weights:
+    rec: 1.0
+    cons: 0.1
+    attr: 1.0
+  groups:
+    A:
+      attention: none
+      clean_only: true
+    B:
+      attention: none
+    C:
+      attention: eca
+    D:
+      attention: eca
+      restore: true
+      cons: true
+    E:
+      attention: eca
+      restore: true
+      cons: true
+      attr: true
+    SE:
+      attention: se
+    CBAM:
+      attention: cbam
+    no_attention:
+      attention: none
+      restore: true
+      cons: true
+      attr: true
+    no_restore:
+      attention: eca
+      cons: true
+      attr: true
+    no_cons:
+      attention: eca
+      restore: true
+      attr: true
+    no_ssim:
+      attention: eca
+      restore: true
+      cons: true
+      attr: true
+      omit_ssim: true
+manifest: 7e89d3868be7d3adf426d3684d146b814f3730f04c02d5cdaf90aad925a34434
+gpu: NVIDIA GeForce RTX 3060 Laptop GPU
+torch: 2.5.1+cu121
+code:
+  src/models.py: b4be56ca8496262310be004c3383b115079cb6f194135f6a668ec56da0214d5e
+  src/datasets.py: 226bc210b5329b8d1daa5e4281fd118c396dc22b1700bcaf457637a1de6caa1c
+  src/losses.py: 446e76095d46b814a0c0d90a550b6df41d8ece90e6bf3f6211161192ad09f3f8
+  src/reconstruction.py: 18af0cab592d983d4e63ffb7dbd1bf4b3bf3a41b9bbe9c0307fccc5894f3dafe
+  scripts/train_all.py: ab92ad7e0fd8ff3e3f905b004ec7e6572cefdc21acefd69b8cb81b72983004a8
