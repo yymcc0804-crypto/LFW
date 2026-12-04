@@ -81,6 +81,15 @@ def main():
     for (i,j), value in np.ndenumerate(cm):
         plt.text(j,i,str(value),ha="center",va="center",color="white" if value>cm.max()/2 else "black")
     save("attribute_confusion", pd.DataFrame(cm, columns=labels).assign(actual=labels))
+    summary = pd.read_csv(OUT.parent / "three_seed_summary.csv")
+    fields = ["tar_at_far_roc_interpolated", "eer", "auc", "accuracy", "f1", "psnr_db", "ssim", "macro_f1"]
+    labels = ["TAR @ FAR 0.001", "EER", "ROC-AUC", "Accuracy", "F1", "PSNR (dB)", "SSIM", "Attribute Macro-F1"]
+    fig, axes = plt.subplots(2, 4, figsize=(12, 6))
+    for ax, field, label in zip(axes.flat, fields, labels):
+        ax.bar(summary.seed.astype(str), summary[field], color=["#38598b", "#57856b", "#ad7444"])
+        ax.set_title(label)
+        ax.set_xlabel("Seed")
+    save("three_seed_comparison", summary)
     example(cfg)
 
 
