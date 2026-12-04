@@ -1,0 +1,19 @@
+{
+  "metric": "tar_at_far_roc_interpolated",
+  "ratio": 0.5,
+  "contrast": "restored minus raw, same E checkpoint",
+  "method": "two-sided paired t-test",
+  "seeds": [
+    42,
+    2024,
+    777
+  ],
+  "n": 3,
+  "differences": [
+    0.004972375690607701,
+    0.00027624309392270015,
+    0.0005524861878452997
+  ],
+  "mean_difference": 0.0019337016574585669,
+  "p": 0.33156263521680274
+}

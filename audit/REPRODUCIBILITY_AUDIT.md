@@ -17,3 +17,5 @@
 |M 统计|已完成|summarize_revision 计算按种子配对检验和样本标准差|
 |N 可视化|部分完成|已有ROC、恢复、混淆矩阵等，缺显式验证损失图|
 |GitHub|需要人工提供|未配置 remote，gh 无法执行；保留本地提交|
+
+整改后 A–N 的执行证据见 REPRODUCIBILITY_CHECKLIST.md、experiments/seed_*/ 及 experiments/summary/。三个最佳权重均已完成逐对评分复核；全新环境依赖安装及远程推送另列验收状态。
