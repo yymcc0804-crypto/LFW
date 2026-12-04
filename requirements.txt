@@ -1,14 +1,16 @@
-numpy>=2
-scipy
-Pillow
-matplotlib
-PyYAML
-python-docx
-torch
-torchvision
-dlib
-pandas
-scikit-learn
-pypdf
-reportlab
-python-pptx
+--extra-index-url https://download.pytorch.org/whl/cu121
+torch==2.5.1+cu121
+torchvision==0.20.1+cu121
+numpy==2.2.4
+scipy==1.15.2
+Pillow==11.1.0
+matplotlib==3.10.1
+PyYAML==6.0.3
+dlib==20.0.1
+pandas==2.2.3
+scikit-learn==1.6.1
+# Document-generation runtime used for the archived report
+python-docx==1.2.0
+pypdf==6.21.4
+reportlab==4.4.9
+python-pptx==1.0.2

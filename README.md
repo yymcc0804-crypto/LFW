@@ -1,86 +1,69 @@
 # 口罩遮挡条件下的人脸识别与恢复联合方法研究
 
-## 整改实验
+A07 在身份隔离的 LFW 六档遮挡数据上评估人脸验证、RGB 恢复和口罩属性判别。E 组由轻量恢复网络、ECA 身份编码器和四类属性头组成，以 ArcFace、配对恢复、一致性和属性分类损失联合训练。另有基线、SE、CBAM 和单因素消融实验。
 
-根目录的原始代码快照标签为 `pre-rectification`。审计报告在 `audit/PROJECT_AUDIT.md`。旧开题 A–E 的定义保存在 `configs/experiments.yaml`。新增像素恢复与四分类实验使用 `configs/experiment.yaml`，输出根目录为 `outputs/rectified`。每个配置从头训练三个种子，固定20轮、32张有效批量。每轮覆盖全部训练底图，按种子和轮次循环六档，最后一批按当轮打乱序列的前缀补齐。去属性消融等价于整改D。
+## 环境
 
-从本目录依次运行以下入口，使用已有本地数据时可跳过原始图像合成。首次构造缓存约需2.8 GB，数据和权重见 `data/README.md`。为重新执行原图流程保留原始数据来源及开题PDF，命名为 `A07课题开题报告(1).pdf`。实验环境使用项目虚拟环境。报告脚本需要 python-docx、pypdf、reportlab、pandas；答辩文件需要 python-pptx。
+实测 Windows 11（内部版本 26200）、Python 3.12.2、PyTorch 2.5.1+cu121、CUDA 运行时 12.1、RTX 3060 Laptop GPU（6 GiB）。训练、推理和数据处理的直接依赖版本见 requirements.txt。文档依赖版本取自生成历史报告的独立解释器。以下命令面向项目根目录的 PowerShell；在新克隆中创建环境，已有环境直接激活。Windows 从源码安装 dlib 时需要 CMake 和 Visual C++ 构建工具。
 
-```powershell
-.\.venv\Scripts\python.exe scripts/audit_revision.py
-.\.venv\Scripts\python.exe scripts/prepare_data.py
-.\.venv\Scripts\python.exe scripts/train_all.py --smoke
-.\.venv\Scripts\python.exe scripts/evaluate_all.py --smoke
-.\.venv\Scripts\python.exe scripts/run_rectification.py
-.\.venv\Scripts\python.exe scripts/summarize_revision.py
-.\.venv\Scripts\python.exe scripts/visualize_revision.py
-.\.venv\Scripts\python.exe scripts/external_revision.py
-.\.venv\Scripts\python.exe scripts/verify_bibliography.py
-.\.venv\Scripts\python.exe scripts/review_figures.py
-python scripts/generate_report.py
-python scripts/generate_defense.py
-```
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -c "import torch,dlib; print(torch.__version__, torch.cuda.get_device_name(), dlib.__version__)"
+~~~
 
-全量入口依次完成核心组、注意力比较和五种单因素消融。训练结束后才运行全量聚合、制图和论文生成。每轮以临时文件替换 checkpoint，进程中断可重跑相同命令。测试阈值从各模式50%验证档固定，原始和恢复探测分别校准。评分文件的键排序对应上三角索引。恢复损失的支持掩模来自训练PNG的色值差；正式推理只使用RGB。PSNR按全档像素MSE计算，SSIM使用7×7有效窗；像素恢复、身份偏移和低误报率验证分别报告。
+## 数据和验证协议
 
-历史结果审计需要旧的 outputs/runs 档案。桌面稿批注修订入口为 `scripts/review_document.py <审阅稿路径>`，会读取 `scripts/review_figures.py` 重绘的4幅插图。论文引用保留开题PDF前16条，新增条目从核验过的DOI记录生成。公开许可和隐私范围以各原始数据来源为准，Git默认仅跟踪代码和脱敏说明。
+从 LFW 项目发布渠道按使用条件取得原始图像。在本地将包含 `lfw/身份/图像.jpg` 的 ZIP 放在 `9ebd6-main/9ebd6-main/lfw.zip`。如果下载的是 tar.gz，解包后按相同层次创建 ZIP。权重摘要及本地文件说明见 [data/README.md](data/README.md)。[LFW 数据集项目](https://vis-www.cs.umass.edu/lfw/)
 
-## 已验证的入口
+~~~powershell
+python scripts/01_inspect_data.py
+python scripts/download_landmark_weights.py
+python scripts/prepare_landmark_weights.py tmp/landmarks/shape_predictor_68_face_landmarks.dat.bz2 --source https://dlib.net/files/shape_predictor_68_face_landmarks.dat.bz2
+python scripts/test_landmarks.py
+python scripts/02_build_dataset.py --weights models/landmarks/shape_predictor_68_face_landmarks.dat
+python scripts/audit_generated_dataset.py outputs/paired/dataset_manifest.csv
+python scripts/export_manifest.py
+python scripts/prepare_data.py
+~~~
 
-在 E:/LFW 运行以下命令。
+合成入口要求新的输出目录。已有完整数据时从清单审计继续即可。在已有工作区验证合成可给构造命令追加 `--limit 12 --output outputs/my_pilot`，再审计该目录下的清单。
 
-```powershell
-python -X utf8 scripts/01_inspect_data.py
-python -m tests.test_components
-python -X utf8 smoke_test.py
-```
+盘点阶段排除跨身份重像，并以像素摘要去重。身份排序后用种子 42 打乱，按 80%/10%/10% 分配训练、验证和测试集。派生图继承底图的身份与集合。dlib 68 点检测后按双眼中心作相似变换，对齐到 112×112。按底图键摘要与档位确定外科、N95、布口罩模板，目标覆盖率为 0%、20%、35%、50%、65%、80%。面积分母采用脸部多边形内有效原图像素。通过质控的索引在 `data/manifests/dataset_manifest.csv`，检测失败及面积偏差保存在本地审计目录。
 
-盘点输出位于 outputs/data。真实 LFW 图像 CPU 冒烟测试使用每个划分两名身份、每人两张照片，执行单次优化、checkpoint 保存和恢复、验证阈值拟合、测试评分和 ROC 绘制。outputs/smoke 保存诊断证据，正式结果仍待生成。
+每个测试集合内对不同底图取上三角的全部配对，同身份为正对、异身份为负对。按底图键排序，前者用干净参考图，后者使用原始遮挡或恢复视图。固定阈值指标使用 50% 档验证集分别校准两种视图；TAR@FAR=0.001 为测试 ROC 上的插值。属性 Macro-F1 汇合测试集全部六档的四类计数。
 
-## 正式实验依赖
+## 训练、选模和评估
 
-LFW 使用 seed 42 固定身份划分，训练、验证、测试分别约占身份数量的 80%、10%、10%。原图和派生遮挡图应以原图 pair_id 继承划分。正式训练用 configs/experiments.yaml 中定义的 A–E、SE、六个遮挡档及三个随机种子。
+数据划分始终固定。种子 42、2024、777 分别设置 Python、NumPy、PyTorch 和 CUDA，启用确定性算法。DataLoader 使用单进程，训练顺序来自以 seed×100000+epoch 初始化的 torch.Generator。每个种子独立初始化网络、ArcFace 头和 SGD。每次训练 20 轮，学习率 0.03，批量 32。全量参数及各组定义见 [configs/experiment.yaml](configs/experiment.yaml)。
 
-项目虚拟环境为 E:/LFW/.venv，复用本机已验证的 CUDA 版 PyTorch 2.5.1，dlib 20.0.1 单独安装在项目环境内。单卡 RTX 3060 Laptop GPU 有 6 GiB 显存。权重及 SHA-256 记录见 models/landmarks/integrity.json。
+课程 E 组预先以 50% 档验证集恢复结构损失（1−平均 SSIM）最小的一轮选模，并列取最早轮。训练总损失包含四个任务项。验证身份未出现在训练分类头中，因此单列结构验证损失。最新断点和最佳权重分别保存为 checkpoint.pt 和 best.pt。下面的单种子和三种子入口可重复执行，已完成的匹配训练会复用断点。
 
-提供预测权重并安装 dlib 后，可以先构建 24 张原图的贴敷试验。每次为构建结果指定新的输出目录。
+~~~powershell
+python -m src.train --seed 42
+foreach ($seed in 42,2024,777) { python -m src.train --seed $seed; if ($LASTEXITCODE) { throw "training failed" } }
+python -m src.evaluate
+python scripts/summarize_results.py
+python scripts/plot_course_results.py
+python scripts/check_course.py
+~~~
 
-```powershell
-.\.venv\Scripts\python.exe scripts/02_build_dataset.py --weights models/landmarks/shape_predictor_68_face_landmarks.dat --limit 24 --output outputs/paired_pilot
-```
+历史 33 次正式实验（11 配置×3 种子）使用固定预算第 20 轮权重。复现全部历史组用 `python scripts/run_rectification.py`，然后运行 `python scripts/summarize_revision.py` 和 `python scripts/visualize_revision.py`。对应表在 outputs/rectified/analysis。课程选模结果写入独立的 outputs/course 和 experiments 目录。两种选模协议的数值分别报告。
 
-派生图由同一原图继承身份和划分。面积按面部多边形内、对齐后仍来自原图的有效像素中非零 alpha 的比例计算。完整统计及复现参数见 outputs/paired/coverage_summary.json、coverage_error.csv 和 build_metadata.json。程序生成模板用于控制遮挡区域，高遮挡档会覆盖眼部，形态与日常佩戴存在差异。
+## 快速核验
 
-正式批量流程在工作区根目录运行。
+~~~powershell
+python -m unittest discover -s tests
+python -m src.train --seed 42 --smoke
+python -m src.evaluate --seed 42 --smoke
+python scripts/summarize_results.py --from-records
+~~~
 
-```powershell
-$projectPython = '.\.venv\Scripts\python.exe'
-& $projectPython scripts/test_landmarks.py
-& $projectPython scripts/02_build_dataset.py --weights models/landmarks/shape_predictor_68_face_landmarks.dat
-& $projectPython scripts/audit_generated_dataset.py outputs/paired/dataset_manifest.csv
-& $projectPython -u run_experiments.py --manifest outputs/paired/dataset_manifest.csv
-& $projectPython plot_training_diagnostics.py
-& $projectPython plot_experiment_results.py
-```
+最后一条仅需仓库内的三个 seed 记录即可重算均值、样本标准差和配对检验。重算逐对评分及绘制本地人脸对比需要重建数据和权重。每个 seed 的 config.yaml 记录环境和代码摘要，train.log 为逐轮原始 JSON 行。final_metrics.json 含两种视图的六档测试结果、逐类指标、混淆矩阵和效率。干净输入 MSE 为零时 PSNR 的数学值为正无穷，在严格 JSON 中存为 null。FLOPs 统计卷积与线性层，每次乘加计两次运算。
 
-生成目录已存在时使用新的输出目录并将对应清单传入后续阶段。正式训练重复执行同一命令时从匹配配置的 checkpoint 恢复。论文脚本 generate_thesis.py 使用含 python-docx 和 pypdf 的解释器，缺少正式评估记录时会退出。
+所有可共享的统计图及其绘图数据见 experiments/summary/figures。本地恢复示例及原始底图键见 outputs/course/example。逐对分数、带身份清单、脸部图像、权重和训练缓存均保存在本地。
 
-已验证可用的 CUDA 环境位于 D:/Python3.12.2/.venv。用 PowerShell 执行如下 GPU 诊断。
+## 核心实验结果
 
-```powershell
-& 'D:/Python3.12.2/.venv/Scripts/python.exe' -X utf8 smoke_test.py --device cuda
-```
-
-
-正式训练和评估入口使用已构建的六档图像。以下为 A 组 seed 42 的调用示例。
-
-```powershell
-$python = 'D:/Python3.12.2/.venv/Scripts/python.exe'
-& $python train_model.py --manifest outputs/paired/dataset_manifest.csv --output outputs/runs/A_42 --group A --seed 42
-& $python evaluate_model.py --checkpoint outputs/runs/A_42/checkpoint.pt --split validation --output outputs/runs/A_42_validation
-& $python evaluate_model.py --checkpoint outputs/runs/A_42/checkpoint.pt --split test --output outputs/runs/A_42_test
-```
-
-六档验证共用 50% 档验证集校准阈值。ROC 上插值 TAR 和实测 TAR 作为描述性指标单独记录，同时保存固定阈值下的实际 FAR 和 TAR。各档基于六档均通过面积审查的原图交集，固定以排序后靠前的原图为参考侧。
-
-
+按 50% 遮挡档、恢复探测视图报告识别和恢复指标。属性 Macro-F1 对应全部六档。标准差使用三个独立训练种子的样本标准差。逐种子记录和统计表位于 experiments/summary。
