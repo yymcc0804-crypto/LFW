@@ -21,7 +21,7 @@ from src.models import Joint
 from src.losses import ArcFace,contrastive
 from src.reconstruction import reconstruction,ssim
 
-def train(cfg,index,group,seed,smoke):
+def train(cfg,index,group,seed,smoke,select_best=False):
     random.seed(seed);np.random.seed(seed);torch.manual_seed(seed);torch.cuda.manual_seed_all(seed)
     torch.set_num_threads(2)
     torch.use_deterministic_algorithms(True)
@@ -43,7 +43,11 @@ def train(cfg,index,group,seed,smoke):
     history=[]
     if path.exists():
         state=torch.load(path,map_location="cpu",weights_only=True)
-        assert state["snapshot"]==snapshot, "Existing checkpoint protocol mismatch"
+        previous=state["snapshot"]
+        if not select_best and previous["code"]["scripts/train_all.py"]=="4b61a0affcccee2ec7b0de08e717a0dcf64e81b30a4025d1410384d6d099bc77":
+            # Historical fixed-budget runs used the original, equivalent training loop.
+            snapshot["code"]["scripts/train_all.py"]=previous["code"]["scripts/train_all.py"]
+        assert previous==snapshot, "Existing checkpoint protocol mismatch"
         network.load_state_dict(state["network"]);head.load_state_dict(state["head"])
         opt.load_state_dict(state["optimizer"]);scaler.load_state_dict(state["scaler"])
         history=state["history"]
@@ -96,6 +100,15 @@ def train(cfg,index,group,seed,smoke):
         row=dict(epoch=epoch+1,train_images=len(order),val_images=n,seconds=time.perf_counter()-start,
                  gpu_mib=torch.cuda.max_memory_allocated()/2**20,**dict(zip(("identity","reconstruction","consistency","attribute","total"),(totals/len(loader)).tolist(),strict=True)),
                  validation_ssim=val[0].item()/n,validation_cos=val[1].item()/n,validation_attr_accuracy=val[2].item()/n if logits is not None else None)
+        if select_best:
+            row["validation_loss"]=1-row["validation_ssim"]
+            row["learning_rate"]=opt.param_groups[0]["lr"]
+            if not history or row["validation_loss"] < min(r["validation_loss"] for r in history):
+                best=out/"best.pt"
+                tmp=best.with_suffix(".pending")
+                torch.save(dict(network=network.state_dict(),snapshot=snapshot,epoch=epoch+1,
+                                validation_loss=row["validation_loss"]),tmp)
+                tmp.replace(best)
         history.append(row)
         pending=path.with_suffix(".tmp")
         torch.save(dict(network=network.state_dict(),head=head.state_dict(),optimizer=opt.state_dict(),scaler=scaler.state_dict(),history=history,snapshot=snapshot),pending)

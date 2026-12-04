@@ -52,6 +52,11 @@ def efficiency(model):
 def run(cfg,index,checkpoint,smoke):
     state=torch.load(checkpoint,map_location="cpu",weights_only=True)
     snap=state["snapshot"];group=snap["group"]
+    if checkpoint.name=="best.pt":
+        history=[json.loads(line) for line in (checkpoint.parent/"epochs.jsonl").read_text().splitlines()]
+        selected=min(history,key=lambda row:row["validation_loss"])
+        assert selected["epoch"]==state["epoch"] and selected["validation_loss"]==state["validation_loss"]
+        state["history"]=history
     assert snap["smoke"]==smoke and len(state["history"])==(1 if smoke else cfg["epochs"])
     out=checkpoint.parent/"evaluation"
     out.mkdir(exist_ok=True)
