@@ -134,6 +134,9 @@ def run(cfg,index,checkpoint,smoke):
     attr_summary=None
     if attributes:
         target,pred=zip(*attributes)
+        if checkpoint.name=="best.pt":
+            np.savez_compressed(out/"attribute_predictions.npz",target=np.asarray(target,dtype=np.uint8),
+                                predicted=np.asarray(pred,dtype=np.uint8))
         cm=confusion_matrix(target,pred,labels=range(4))
         precision,recall,f1,support=precision_recall_fscore_support(target,pred,labels=range(4),zero_division=0)
         attr_summary=dict(classes=["clean","surgical","n95","cloth"],confusion=cm.tolist(),precision=precision.tolist(),recall=recall.tolist(),class_accuracy=recall.tolist(),macro_f1=f1.mean(),support=support.tolist())
